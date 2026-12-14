@@ -1,0 +1,52 @@
+{
+  "Phishing #1 (both models correct)": {
+    "text": "Dear customer, BlueFreight: your package is waiting. Reply with your PIN. Within 24 hours or your access will be suspended. http://tinyurl.com/m4ulzus",
+    "truth": "phish",
+    "note": ""
+  },
+  "Phishing #2 (both models correct)": {
+    "text": "We received a payment of $4.59. Confirm your details. This is your final notice. http://bit.ly/77mcyx",
+    "truth": "phish",
+    "note": ""
+  },
+  "Legit #1 (both models correct)": {
+    "text": "Hey, Reminder: class starts 7:30. You can manage this in the app settings.",
+    "truth": "legit",
+    "note": ""
+  },
+  "Legit #2 (both models correct)": {
+    "text": "Your parcel from SwiftPost has an update. You can manage this in the app settings. https://ab1yh-login.info/a0ev",
+    "truth": "legit",
+    "note": ""
+  },
+  "Phishing MISSED by both models": {
+    "text": "Reminder: class starts noon. Confirm your details. Immediately.",
+    "truth": "phish",
+    "note": "false negative for MLP and RNN"
+  },
+  "Legit FLAGGED by both models": {
+    "text": "Hi, Running late, see you noon. Update your payment info. Immediately. https://docs.example.com/d/9oovxw",
+    "truth": "legit",
+    "note": "false positive for MLP and RNN"
+  },
+  "Only the RNN gets it right": {
+    "text": "Your Delta Credit account has a new notice. Open the official app to view it. This is your final notice. http://secure-v913-verify.com/ozll1z",
+    "truth": "phish",
+    "note": "MLP and RNN disagree"
+  },
+  "Only the MLP gets it right": {
+    "text": "We noticed activity on your Civic Savings account. Open the official app to view it. Please reply as soon as you can. http://secure-1lp8-verify.com/h6nkrx",
+    "truth": "legit",
+    "note": "MLP and RNN disagree"
+  },
+  "Real SMS: smishing missed when trained on synthetic only": {
+    "text": "PRIVATE! Your 2003 Account Statement for shows 1000 un-redeemed S.I.M. points. Call 00000000000 Identifier Code:4xx26 Expires 13/10/04",
+    "truth": "phish",
+    "note": "caught once real SMS are added to training"
+  },
+  "Real SMS: legit": {
+    "text": "Aight, see you in a bit",
+    "truth": "legit",
+    "note": ""
+  }
+}

@@ -19,8 +19,9 @@ env/
 .DS_Store
 Thumbs.db
 
-# Trained model files (for the MLP / RNN step: keep large weights out of git)
+# Trained model files: ignored everywhere EXCEPT models/, which the app needs (about 7 MB)
 *.pt
 *.pth
 *.h5
 *.keras
+!models/*.pt

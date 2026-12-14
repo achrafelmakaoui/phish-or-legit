@@ -194,6 +194,134 @@ def predict_proba(model, batches):
     return np.concatenate([torch.sigmoid(model(xb)).cpu().numpy() for xb, _ in batches])
 
 
+# ====================================================================== fitting the two models
+MLP_DEFAULTS = dict(hidden=128, dropout=0.5, lr=1e-3, weight_decay=1e-4, batch=64, patience=10, max_epochs=100)
+RNN_DEFAULTS = dict(cell="lstm", emb=64, hidden=64, dropout=0.5, max_len=64, min_freq=2, lr=2e-3,
+                    weight_decay=1e-4, batch=64, patience=10, max_epochs=100)
+
+
+def tfidf():
+    """Same TF-IDF settings as the rest of the project (word unigrams + bigrams), unfitted."""
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    return TfidfVectorizer(preprocessor=preprocess, ngram_range=(1, 2), min_df=2, sublinear_tf=True)
+
+
+def _rng():
+    return np.random.default_rng(0)
+
+
+def fit_mlp(X, y, seed, cfg=MLP_DEFAULTS):
+    """Early stopping on 20 % of the TRAINING data, then retrain on all of it.
+    Returns ((model, vectorizer), best_epoch, history, (validation labels, validation scores))."""
+    c = {**MLP_DEFAULTS, **cfg}
+    fit_idx, val_idx = val_split(y, seed)
+    vec = tfidf().fit(X.iloc[fit_idx])
+    parts = {"fit": (vec.transform(X.iloc[fit_idx]), y[fit_idx]), "val": (vec.transform(X.iloc[val_idx]), y[val_idx])}
+    m, best_epoch, history = train(
+        lambda: MLP(len(vec.vocabulary_), c["hidden"], c["dropout"]),
+        lambda part, shuffle, rng: sparse_batches(*parts[part], c["batch"], shuffle, rng),
+        max_epochs=c["max_epochs"], patience=c["patience"], lr=c["lr"], weight_decay=c["weight_decay"], seed=seed)
+    val = (y[val_idx], score_mlp((m, vec), X.iloc[val_idx]))
+
+    vec = tfidf().fit(X)                                       # refit on 100 % of the training data
+    Xall = vec.transform(X)
+    model, _, _ = train(
+        lambda: MLP(len(vec.vocabulary_), c["hidden"], c["dropout"]),
+        lambda part, shuffle, rng: sparse_batches(Xall, y, c["batch"], shuffle, rng),
+        epochs=best_epoch, lr=c["lr"], weight_decay=c["weight_decay"], seed=seed)
+    return (model, vec), best_epoch, history, val
+
+
+def score_mlp(bundle, X):
+    model, vec = bundle
+    return predict_proba(model, sparse_batches(vec.transform(list(X)), np.zeros(len(X)), 512, False, _rng()))
+
+
+def fit_rnn(X, y, seed, cfg=RNN_DEFAULTS):
+    """Same protocol as fit_mlp; the input is the sequence of word ids instead of a TF-IDF vector."""
+    c = {**RNN_DEFAULTS, **cfg}
+    make = lambda vocab: (lambda: RNNClassifier(len(vocab), c["emb"], c["hidden"], c["cell"], True, c["dropout"]))
+    fit_idx, val_idx = val_split(y, seed)
+    vocab = Vocab(X.iloc[fit_idx], c["min_freq"])
+    enc = lambda texts: [vocab.encode(t, c["max_len"]) for t in texts]
+    parts = {"fit": (enc(X.iloc[fit_idx]), y[fit_idx]), "val": (enc(X.iloc[val_idx]), y[val_idx])}
+    m, best_epoch, history = train(
+        make(vocab), lambda part, shuffle, rng: seq_batches(*parts[part], c["batch"], shuffle, rng),
+        max_epochs=c["max_epochs"], patience=c["patience"], lr=c["lr"], weight_decay=c["weight_decay"], seed=seed)
+    val = (y[val_idx], score_rnn((m, vocab, c["max_len"]), X.iloc[val_idx]))
+
+    vocab = Vocab(X, c["min_freq"])                             # rebuild on 100 % of the training data
+    seqs = [vocab.encode(t, c["max_len"]) for t in X]
+    model, _, _ = train(
+        make(vocab), lambda part, shuffle, rng: seq_batches(seqs, y, c["batch"], shuffle, rng),
+        epochs=best_epoch, lr=c["lr"], weight_decay=c["weight_decay"], seed=seed)
+    return (model, vocab, c["max_len"]), best_epoch, history, val
+
+
+def score_rnn(bundle, X):
+    model, vocab, max_len = bundle
+    seqs = [vocab.encode(t, max_len) for t in X]
+    return predict_proba(model, seq_batches(seqs, np.zeros(len(seqs)), 512, False, _rng()))
+
+
+# ====================================================================== saved models for the app
+RECALL_TARGET = 0.80     # threshold policy: highest threshold that still catches 80 % of phishing on VALIDATION data
+MODELS_DIR = Path("models")
+
+
+def pick_threshold(y_val, s_val, target=RECALL_TARGET):
+    for t in np.round(np.arange(0.95, 0.049, -0.01), 2):
+        if ((s_val >= t) & (y_val == 1)).sum() / max((y_val == 1).sum(), 1) >= target:
+            return float(t)
+    return 0.05
+
+
+class Detector:
+    """A trained MLP or RNN plus everything needed to use it: featuriser, threshold, validation scores."""
+
+    def __init__(self, kind, bundle, cfg, threshold, val, info=None):
+        self.kind, self.bundle, self.cfg, self.threshold, self.val, self.info = kind, bundle, cfg, threshold, val, info or {}
+
+    def score(self, texts):
+        texts = list(texts)
+        return (score_mlp if self.kind == "mlp" else score_rnn)(self.bundle, texts)
+
+    def save(self, name):
+        import pickle
+        MODELS_DIR.mkdir(exist_ok=True)
+        model, *rest = self.bundle
+        torch.save(model.state_dict(), MODELS_DIR / f"{name}.pt")
+        pickle.dump({"kind": self.kind, "rest": rest, "cfg": self.cfg, "threshold": self.threshold,
+                     "val": self.val, "info": self.info}, open(MODELS_DIR / f"{name}.pkl", "wb"))
+
+    @classmethod
+    def load(cls, name):
+        import pickle
+        meta = pickle.load(open(MODELS_DIR / f"{name}.pkl", "rb"))
+        c = meta["cfg"]
+        if meta["kind"] == "mlp":
+            model = MLP(len(meta["rest"][0].vocabulary_), c["hidden"], c["dropout"])
+        else:
+            model = RNNClassifier(len(meta["rest"][0]), c["emb"], c["hidden"], c["cell"], True, c["dropout"])
+        model.load_state_dict(torch.load(MODELS_DIR / f"{name}.pt", map_location=DEVICE, weights_only=True))
+        model.to(DEVICE).eval()
+        return cls(meta["kind"], (model, *meta["rest"]), c, meta["threshold"], meta["val"], meta["info"])
+
+
+def occlusion(detector, text):
+    """Explanation that works for any model: remove each word (a run of non-space characters, so a URL is one
+    unit) one at a time and measure how the log-odds of 'phish' change.
+    contribution = log-odds(full message) - log-odds(message without the word);  > 0 pushes toward phishing."""
+    import re as _re
+    pieces = _re.findall(r"\S+|\s+", text)
+    words = [i for i, p in enumerate(pieces) if not p.isspace()]
+    variants = [text] + ["".join(p for j, p in enumerate(pieces) if j != i) for i in words]
+    s = np.clip(detector.score(variants), 1e-6, 1 - 1e-6)
+    logit = np.log(s / (1 - s))
+    contrib = {i: float(logit[0] - logit[k + 1]) for k, i in enumerate(words)}
+    return pieces, contrib, float(s[0])
+
+
 # ====================================================================== evaluation and reporting
 def metrics(y, s, t=0.5):
     p = (s >= t).astype(int)
@@ -217,7 +345,7 @@ class Log:
 
 
 def run_experiment(name, fit_fn, score_fn, seeds, say):
-    """fit_fn(X, y, seed) -> (bundle, best_epoch, history);  score_fn(bundle, X) -> phishing scores.
+    """fit_fn(X, y, seed) -> (bundle, best_epoch, history, val);  score_fn(bundle, X) -> phishing scores.
     Trains on every training set with every seed and scores every test set."""
     train_sets, test_sets = load_splits()
     results, histories, epochs_used = {}, {}, {}
@@ -226,7 +354,7 @@ def run_experiment(name, fit_fn, score_fn, seeds, say):
         runs = {sn: {"@0.5": [], f"@{APP_T}": []} for sn in test_sets}
         epochs_used[tn] = []
         for seed in range(seeds):
-            bundle, best_epoch, history = fit_fn(X, y, seed)
+            bundle, best_epoch, history, _ = fit_fn(X, y, seed)
             epochs_used[tn].append(best_epoch)
             if seed == 0:
                 histories[tn] = history
