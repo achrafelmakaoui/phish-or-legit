@@ -1,0 +1,266 @@
+
+==============================================================================
+1. OVERVIEW
+==============================================================================
+rows: 2000   columns: ['text', 'label', 'y']
+missing values per column:
+text     0
+label    0
+y        0
+chars    0
+words    0
+norm     0
+
+labels:
+label
+legit    1600
+phish     400
+phishing rate: 20.0%
+  -> [SIZE] only 2000 messages (400 phishing); the test set has ~100 phishing messages, so 1 error moves recall by ~1.0 points
+
+==============================================================================
+2. MESSAGE LENGTH
+==============================================================================
+label         legit  phish
+chars count  1600.0  400.0
+      mean     67.1  101.7
+      std      26.1   26.0
+      min      20.0   32.0
+      25%      48.0   84.0
+      50%      67.0  102.0
+      75%      83.0  120.2
+      max     166.0  164.0
+words count  1600.0  400.0
+      mean     10.5   14.6
+      std       4.0    4.0
+      min       3.0    6.0
+      25%       7.0   12.0
+      50%      11.0   14.0
+      75%      13.0   18.0
+      max      27.0   24.0
+  -> [SHORTCUT] phishing messages average 14.6 words vs 10.5 for legit: length alone separates the classes
+longest message: 27 words. Real e-mails are often 100+ words.
+  -> [REALISM] every message is SMS-length; no e-mail bodies, headers, HTML or signatures
+
+==============================================================================
+3. DUPLICATES AND TEMPLATES
+==============================================================================
+exact duplicate rows:                    112 (5.6%)
+unique texts after normalisation:        1538 (76.9% of rows)
+
+brand-like capitalised words (>=5 uses): 31
+         word  count  phish share
+         Your    157         0.20
+     Reminder    129         0.02
+       Credit     68         0.41
+       Friday     66         0.03
+      Savings     64         0.30
+    Northbank     62         0.29
+    SwiftPost     62         0.20
+          Pay     60         0.45
+     ParcelGo     54         0.28
+        Delta     53         0.40
+  BlueFreight     52         0.35
+        Civic     45         0.31
+           We     43         0.31
+        Atlas     41         0.53
+   CloudDrive     40         0.20
+    MusicNest     33         0.30
+    StreamBox     31         0.23
+       Notice     25         1.00
+Civic Savings     20         0.30
+      Running     19         0.10
+    Atlas Pay     18         0.53
+    Good news     17         0.69
+     Security     17         0.12
+          Are     17         0.02
+      Meeting     16         0.03
+  -> [SHORTCUT] 3 brand-like words appear almost only in one class: Reminder, Notice, Are
+
+unique TEMPLATES (normalised + brands removed): 1558 -> on average each template is reused 1.3 times
+
+20 most repeated templates:
+    14x  phish=0.00  brandtok order # numtok has shipped.
+    11x  phish=0.00  brandtok order # numtok has shipped. urltok
+    11x  phish=0.09  brandtok invoice of moneytok is ready.
+    10x  phish=0.00  brandtok for your order # numtok . open the official app to view it.
+    10x  phish=0.00  brandtok : there is a message about your account.
+    10x  phish=0.00  brandtok code numtok to continue.
+     9x  phish=0.00  brandtok for your order # numtok .
+     9x  phish=0.11  brandtok brandtok account has a new notice.
+     9x  phish=0.00  brandtok you call me later? urltok
+     8x  phish=0.00  brandtok could not deliver your package today.
+     8x  phish=0.12  brandtok noticed activity on your brandtok account.
+     8x  phish=0.00  brandtok code numtok .
+     8x  phish=0.00  brandtok : your package is waiting.
+     8x  phish=0.00  brandtok you call me later?
+     8x  phish=0.00  brandtok received a payment of moneytok . urltok
+     7x  phish=0.00  a payment of moneytok is pending.
+     7x  phish=0.14  brandtok code numtok to continue. urltok
+     7x  phish=0.00  brandtok for your order # numtok . you can manage this in the app settings.
+     7x  phish=0.00  brandtok code numtok . urltok
+     6x  phish=0.00  brandtok for your order # numtok . details are in your online account.
+
+==============================================================================
+4. SENTENCE BUILDING BLOCKS
+==============================================================================
+distinct sentences in the whole corpus: 534
+sentences used >= 20 times:             46
+
+25 most frequent sentences (phish_share = fraction of messages containing it that are phishing):
+   695x  phish=0.37  urltok
+   220x  phish=0.04  details are in your online account.
+   202x  phish=0.03  you can manage this in the app settings.
+   182x  phish=0.02  open the official app to view it.
+   105x  phish=0.56  immediately.
+    94x  phish=0.69  please reply as soon as you can.
+    94x  phish=0.01  thanks for your order # numtok .
+    94x  phish=0.38  update your payment info.
+    92x  phish=0.65  verify your identity.
+    90x  phish=0.40  pay the fee now.
+    87x  phish=0.60  within numtok hours or your access will be suspended.
+    87x  phish=0.06  your order # numtok has shipped.
+    84x  phish=0.45  act now.
+    84x  phish=0.61  this is your final notice.
+    83x  phish=0.58  confirm your details.
+    80x  phish=0.53  claim it today.
+    80x  phish=0.56  log in to confirm.
+    73x  phish=0.03  can you call me later?
+    73x  phish=0.59  reply with your pin.
+    57x  phish=0.12  regards
+    50x  phish=0.18  a payment of moneytok is pending.
+    50x  phish=0.10  thanks
+    48x  phish=0.19  we received a payment of moneytok .
+    46x  phish=0.17  use code numtok to continue.
+    46x  phish=0.28  your invoice of moneytok is ready.
+
+frequent sentences shared by BOTH classes (phish share 0.25-0.75): 26
+   695x  phish=0.37  urltok
+   105x  phish=0.56  immediately.
+    94x  phish=0.69  please reply as soon as you can.
+    94x  phish=0.38  update your payment info.
+    92x  phish=0.65  verify your identity.
+    90x  phish=0.40  pay the fee now.
+    87x  phish=0.60  within numtok hours or your access will be suspended.
+    84x  phish=0.45  act now.
+    84x  phish=0.61  this is your final notice.
+    83x  phish=0.58  confirm your details.
+  -> [NOISE] 26 frequent sentences appear in both classes: the generator mixes the same fragments into phishing and legit messages, which caps achievable accuracy
+
+==============================================================================
+5. LABEL CONFLICTS
+==============================================================================
+identical normalised text with BOTH labels: 17 texts, 56 rows
+same template with BOTH labels:             17 templates, 71 rows
+  phish=1 legit=1  atlas pay: there is a message about your account. update your payment info.
+  phish=1 legit=1  Delta Credit: there is a message about your account. Pay the fee now. Act now. http://tinyurl.com/su
+  phish=1 legit=1  Good news: a $100 gift card is reserved for you. Update your payment info.
+  phish=1 legit=7  Use code 328525 to continue. https://docs.example.com/d/rs45fo
+  phish=1 legit=1  We noticed activity on your Northbank account.
+  -> [NOISE] 56 rows share an identical (normalised) text with a message of the other class: no model can get all of them right
+
+==============================================================================
+6. VOCABULARY
+==============================================================================
+distinct words: 272
+words used only once: 111
+  -> [DIVERSITY] vocabulary of only 272 words; any real message with unseen wording falls back on the few known words
+
+most phishing-specific words (>=10 messages):
+    word  in_phish  in_legit  log_ratio
+   alert        26         0       4.68
+    dear        25         0       4.64
+customer        24         0       4.60
+  reward        25         5       2.85
+    been        26         6       2.73
+    have        26         6       2.73
+selected        26         6       2.73
+    good        22         9       2.22
+    news        22         9       2.22
+    gift        22         9       2.22
+    card        22         9       2.22
+reserved        21         9       2.17
+  please        66        30       2.15
+      as        66        31       2.12
+identity        61        32       2.01
+
+most legit-specific words (>=10 messages):
+    word  in_phish  in_legit  log_ratio
+     fyi         0        78      -2.99
+     hey         0        73      -2.92
+reminder         2       151      -2.54
+    view         3       186      -2.46
+    open         4       187      -2.24
+official         4       185      -2.23
+   order         6       217      -2.06
+      me         2        92      -2.05
+   later         2        91      -2.04
+     app        12       396      -2.04
+    call         2        90      -2.03
+  coffee         0        29      -2.02
+   class         2        79      -1.90
+     are        11       317      -1.89
+  starts         2        78      -1.89
+
+words in >=20 phishing messages and NEVER in legit: ['customer', 'dear', 'alert']
+words in >=20 legit messages and NEVER in phishing:  ['hey', 'fyi', 'coffee']
+  -> [SHORTCUT] 6 frequent words belong to only one class; a single word decides the label, which an attacker can avoid easily
+
+==============================================================================
+7. URLS, AMOUNTS, STYLE
+==============================================================================
+      has_url has_money has_num caps_word exclaim non_ascii
+label                                                      
+legit   30.6%     11.0%   72.5%      5.4%    0.0%      0.0%
+phish   72.0%     26.0%   82.0%     11.2%    0.0%      0.0%
+
+distinct domain patterns (random parts replaced by *): 135  (top 15)
+                  count  phish_share
+domain                              
+docs.example.com    146         0.16
+meet.example.org    132         0.16
+example.com         127         0.20
+bit.ly               85         0.55
+*-login.info         80         0.57
+tinyurl.com          77         0.64
+*-logn.info           2         1.00
+docs.exampe.com       1         1.00
+cjctv-login.info      1         1.00
+bt.ly                 1         1.00
+alynp-login.info      1         0.00
+gkrhj-login.info      1         1.00
+hqajb-login.info      1         0.00
+ilcbd-login.info      1         0.00
+docs.exmple.com       1         0.00
+domains used >=10 times that are (almost) single-class: 0 / 6
+  -> [INFO] the model replaces every URL with 'urltok', so it cannot see the domain (docs.example.com and vg9ys-login.info look identical to it)
+  -> [REALISM] English only, no accents/emoji: no French or Arabic (Darija) messages
+
+==============================================================================
+8. TRAIN / TEST OVERLAP (with the lab's split)
+==============================================================================
+test messages whose normalised text also appears in train: 31.8%
+test messages whose TEMPLATE also appears in train:        30.2%
+nearest-train-neighbour cosine similarity of test messages: median 0.90, >=0.9 for 50.6%, >=0.8 for 74.8%
+
+==============================================================================
+9. RANDOM SPLIT vs UNSEEN-TEMPLATE SPLIT (logistic regression, F1 on phishing)
+==============================================================================
+F1 with the lab's random split:                  0.728
+F1 when test templates are NEVER seen in train:  0.756 (mean of 5 splits, std 0.037)
+
+saved results\eda\eda.png
+
+==============================================================================
+SUMMARY OF WEAKNESSES
+==============================================================================
+[SIZE     ] only 2000 messages (400 phishing); the test set has ~100 phishing messages, so 1 error moves recall by ~1.0 points
+[SHORTCUT ] phishing messages average 14.6 words vs 10.5 for legit: length alone separates the classes
+[REALISM  ] every message is SMS-length; no e-mail bodies, headers, HTML or signatures
+[SHORTCUT ] 3 brand-like words appear almost only in one class: Reminder, Notice, Are
+[NOISE    ] 26 frequent sentences appear in both classes: the generator mixes the same fragments into phishing and legit messages, which caps achievable accuracy
+[NOISE    ] 56 rows share an identical (normalised) text with a message of the other class: no model can get all of them right
+[DIVERSITY] vocabulary of only 272 words; any real message with unseen wording falls back on the few known words
+[SHORTCUT ] 6 frequent words belong to only one class; a single word decides the label, which an attacker can avoid easily
+[INFO     ] the model replaces every URL with 'urltok', so it cannot see the domain (docs.example.com and vg9ys-login.info look identical to it)
+[REALISM  ] English only, no accents/emoji: no French or Arabic (Darija) messages

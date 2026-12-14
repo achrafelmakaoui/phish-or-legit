@@ -1,0 +1,66 @@
+
+==============================================================================
+REAL DATASET (Mishra & Soni 2022)
+==============================================================================
+raw rows: 5971
+LABEL
+ham         4844
+smishing     638
+spam         489
+spam messages DROPPED (spam is unwanted advertising, not phishing)
+removed 149 duplicate / conflicting rows -> 5333 messages, phishing rate 9.4%
+NOTE: the URL / EMAIL / PHONE columns are not used: they are 'no' for every ham message, so they would be a label leak. Text only, same as the synthetic data.
+real split: train 3999 (374 phishing) | test 1334 (125 phishing)
+
+vocabulary: synthetic 272 words | real 7402 words | shared 149
+64.0% of the word occurrences in the real test set are UNKNOWN to a model trained on synthetic data
+
+==============================================================================
+A. LEARNING CURVES (logistic regression, threshold 0.5)
+==============================================================================
+synthetic: train on N fresh messages from make_data.py, test on a FIXED set of 5,000 fresh messages
+  N=   500  F1 0.691 ± 0.026   PR-AUC 0.809
+  N=  1000  F1 0.757 ± 0.012   PR-AUC 0.856
+  N=  2000  F1 0.784 ± 0.006   PR-AUC 0.877
+  N=  5000  F1 0.806 ± 0.005   PR-AUC 0.893
+  N= 10000  F1 0.813 ± 0.004   PR-AUC 0.896
+  N= 20000  F1 0.816 ± 0.004   PR-AUC 0.902
+
+real: train on a stratified subset of the real training split, test on the real test split
+  N=   250  F1 0.695 ± 0.057   PR-AUC 0.956
+  N=   500  F1 0.821 ± 0.025   PR-AUC 0.981
+  N=  1000  F1 0.867 ± 0.010   PR-AUC 0.983
+  N=  2000  F1 0.932 ± 0.004   PR-AUC 0.992
+  N=  3999  F1 0.959 ± 0.000   PR-AUC 0.997
+
+synthetic: going from 2,000 to 20,000 messages changes F1 by +0.032
+
+==============================================================================
+B. CROSS-DATASET (logistic regression, threshold 0.5)
+==============================================================================
+  train synthetic         -> synthetic test   P 0.747  R 0.710  F1 0.728  PR-AUC 0.837
+  train synthetic         -> real test        P 0.750  R 0.024  F1 0.047  PR-AUC 0.144
+  train real              -> synthetic test   P 0.416  R 0.470  F1 0.441  PR-AUC 0.342
+  train real              -> real test        P 0.983  R 0.936  F1 0.959  PR-AUC 0.997
+  train synthetic + real  -> synthetic test   P 0.733  R 0.660  F1 0.695  PR-AUC 0.838
+  train synthetic + real  -> real test        P 1.000  R 0.904  F1 0.950  PR-AUC 0.998
+
+real smishing messages the SYNTHETIC-trained model misses most (lowest score):
+  syn=0.00 real=0.91 | PRIVATE! Your 2003 Account Statement for shows 1000 un-redeemed S.I.M. points. Call 00000000000 Identifier Cod
+  syn=0.01 real=0.91 | PRIVATE! Your 2003 Account Statement for <fone no> shows 800 un-redeemed S. I. M. points. Call 00000000000 Ide
+  syn=0.01 real=0.92 | PRIVATE! Your 2003 Account Statement for shows 800 un-redeemed S. I. M. points. Call 00000000000 Identifier Co
+  syn=0.01 real=0.92 | PRIVATE! Your 2003 Account Statement for shows 800 un-redeemed S. I. M. points. Call 00000000000 Identifier Co
+  syn=0.01 real=0.31 | Promotion Number: 0000000 - UR awarded a City Break and  a £200 Summer Shopping spree. 00000000000
+  syn=0.01 real=0.97 | PRIVATE! Your 2004 Account Statement for 078498****7 shows 786 unredeemed Bonus Points. To claim call 00000000
+
+real legit messages the SYNTHETIC-trained model flags most (highest score):
+  syn=0.61 real=0.10 | Actually i deleted my old website..now i m blogging at magicalsongs.blogspot.com
+  syn=0.43 real=0.04 | G says you never answer your texts, confirm/deny
+  syn=0.41 real=0.02 | Wish i were with you now!
+  syn=0.39 real=0.01 | PS U no ur a grown up now right?
+
+strongest phishing features learned from REAL data:
+  phish: [('numtok', 9.22), ('urltok', 8.04), ('call numtok', 5.97), ('call', 5.07), ('numtok numtok', 4.94), ('your', 4.15), ('to', 3.44), ('claim', 3.36), ('customer', 3.22), ('free', 3.2), ('numtok now', 3.04), ('mobile', 2.79)]
+  legit: [('me', -2.21), ('my', -1.86), ('that', -1.62), ('ok', -1.56), ('it', -1.46), ('then', -1.28), ('got', -1.27), ('can', -1.25), ('work', -1.24), ('lt', -1.18), ('in', -1.16), ('come', -1.16)]
+
+saved results\compare\compare.png
