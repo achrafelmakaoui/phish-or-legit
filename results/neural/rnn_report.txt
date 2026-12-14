@@ -1,0 +1,30 @@
+device: cpu   seeds: 5
+RNN: words -> embedding 64 -> bidirectional LSTM 64x2 (dropout 0.5) -> 1   | max 64 words, vocabulary min frequency 2
+AdamW lr 0.002, weight decay 0.0001, batch 64, early stopping patience 10 (max 100 epochs)
+
+=== RNN trained on synthetic: 1500 messages (300 phishing) ===
+  seed 0:  10 epochs | synthetic test: F1 0.769  PR-AUC 0.826 | real test: F1 0.120  PR-AUC 0.216
+  seed 1:  10 epochs | synthetic test: F1 0.758  PR-AUC 0.840 | real test: F1 0.147  PR-AUC 0.154
+  seed 2:  13 epochs | synthetic test: F1 0.743  PR-AUC 0.827 | real test: F1 0.016  PR-AUC 0.181
+  seed 3:   6 epochs | synthetic test: F1 0.766  PR-AUC 0.805 | real test: F1 0.083  PR-AUC 0.105
+  seed 4:   8 epochs | synthetic test: F1 0.767  PR-AUC 0.835 | real test: F1 0.104  PR-AUC 0.117
+
+=== RNN trained on synthetic + real: 5499 messages (674 phishing) ===
+  seed 0:  10 epochs | synthetic test: F1 0.773  PR-AUC 0.846 | real test: F1 0.976  PR-AUC 0.993
+  seed 1:   8 epochs | synthetic test: F1 0.730  PR-AUC 0.830 | real test: F1 0.957  PR-AUC 0.987
+  seed 2:   4 epochs | synthetic test: F1 0.693  PR-AUC 0.787 | real test: F1 0.940  PR-AUC 0.985
+  seed 3:  14 epochs | synthetic test: F1 0.739  PR-AUC 0.820 | real test: F1 0.961  PR-AUC 0.986
+  seed 4:   5 epochs | synthetic test: F1 0.733  PR-AUC 0.802 | real test: F1 0.939  PR-AUC 0.987
+
+======================================================================================================================
+RESULTS  (mean ± std over seeds)
+======================================================================================================================
+trained on -> tested on            model  P@0.5        R@0.5        F1@0.5       R@0.35       F1@0.35      PR-AUC       Brier       
+synthetic -> synthetic test        RNN    0.719±0.015 0.808±0.025 0.761±0.010 0.860±0.024 0.752±0.018 0.827±0.012 0.075±0.003
+synthetic -> real test             RNN    0.494±0.414 0.070±0.039 0.094±0.044 0.112±0.067 0.101±0.048 0.155±0.041 0.114±0.032
+synthetic + real -> synthetic test RNN    0.665±0.031 0.818±0.017 0.733±0.025 0.866±0.019 0.730±0.029 0.817±0.021 0.087±0.008
+synthetic + real -> real test      RNN    0.948±0.015 0.962±0.022 0.955±0.014 0.970±0.015 0.952±0.015 0.988±0.003 0.007±0.002
+epochs chosen by early stopping (synthetic): [10, 10, 13, 6, 8]
+epochs chosen by early stopping (synthetic + real): [10, 8, 4, 14, 5]
+
+saved results\neural\rnn_training.png

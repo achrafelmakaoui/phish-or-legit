@@ -1,32 +1,29 @@
-device: cpu   seeds: 5   MLP: TF-IDF -> 128 ReLU (dropout 0.5) -> 1
+device: cpu   seeds: 5
+MLP: TF-IDF (word unigrams + bigrams) -> 128 ReLU (dropout 0.5) -> 1
 AdamW lr 0.001, weight decay 0.0001, batch 64, early stopping patience 10 (max 100 epochs)
 
-=== training on synthetic: 1500 messages (300 phishing) ===
-  seed 0:  21 epochs | synthetic test: F1 0.745 | real test: F1 0.067
-  seed 1:  18 epochs | synthetic test: F1 0.735 | real test: F1 0.078
-  seed 2:  21 epochs | synthetic test: F1 0.745 | real test: F1 0.079
-  seed 3:  14 epochs | synthetic test: F1 0.736 | real test: F1 0.069
-  seed 4:  10 epochs | synthetic test: F1 0.717 | real test: F1 0.080
+=== MLP trained on synthetic: 1500 messages (300 phishing) ===
+  seed 0:  21 epochs | synthetic test: F1 0.745  PR-AUC 0.837 | real test: F1 0.067  PR-AUC 0.101
+  seed 1:  18 epochs | synthetic test: F1 0.735  PR-AUC 0.834 | real test: F1 0.078  PR-AUC 0.098
+  seed 2:  21 epochs | synthetic test: F1 0.745  PR-AUC 0.838 | real test: F1 0.079  PR-AUC 0.102
+  seed 3:  14 epochs | synthetic test: F1 0.736  PR-AUC 0.833 | real test: F1 0.069  PR-AUC 0.099
+  seed 4:  10 epochs | synthetic test: F1 0.717  PR-AUC 0.824 | real test: F1 0.080  PR-AUC 0.110
 
-=== training on synthetic + real: 5499 messages (674 phishing) ===
-  seed 0:   9 epochs | synthetic test: F1 0.739 | real test: F1 0.967
-  seed 1:  11 epochs | synthetic test: F1 0.745 | real test: F1 0.971
-  seed 2:   7 epochs | synthetic test: F1 0.751 | real test: F1 0.971
-  seed 3:  11 epochs | synthetic test: F1 0.746 | real test: F1 0.967
-  seed 4:   8 epochs | synthetic test: F1 0.761 | real test: F1 0.967
+=== MLP trained on synthetic + real: 5499 messages (674 phishing) ===
+  seed 0:   9 epochs | synthetic test: F1 0.739  PR-AUC 0.836 | real test: F1 0.967  PR-AUC 0.994
+  seed 1:  11 epochs | synthetic test: F1 0.745  PR-AUC 0.836 | real test: F1 0.971  PR-AUC 0.994
+  seed 2:   7 epochs | synthetic test: F1 0.751  PR-AUC 0.835 | real test: F1 0.971  PR-AUC 0.995
+  seed 3:  11 epochs | synthetic test: F1 0.746  PR-AUC 0.834 | real test: F1 0.967  PR-AUC 0.994
+  seed 4:   8 epochs | synthetic test: F1 0.761  PR-AUC 0.839 | real test: F1 0.967  PR-AUC 0.995
 
 ======================================================================================================================
-RESULTS  (MLP = mean ± std over seeds; logistic regression is deterministic)
+RESULTS  (mean ± std over seeds)
 ======================================================================================================================
-model                trained on        tested on       P@0.5        R@0.5        F1@0.5       R@0.35       F1@0.35      PR-AUC       Brier       
-Logistic regression  synthetic         synthetic test  0.747       0.710       0.728       0.800       0.731       0.837       0.071      
-MLP                  synthetic         synthetic test  0.728±0.004 0.744±0.019 0.736±0.010 0.820±0.006 0.745±0.005 0.833±0.005 0.073±0.000
-Logistic regression  synthetic         real test       0.750       0.024       0.047       0.056       0.095       0.144       0.086      
-MLP                  synthetic         real test       0.128±0.010 0.053±0.004 0.075±0.006 0.102±0.003 0.102±0.005 0.102±0.004 0.115±0.001
-Logistic regression  synthetic + real  synthetic test  0.733       0.660       0.695       0.850       0.773       0.838       0.070      
-MLP                  synthetic + real  synthetic test  0.736±0.006 0.762±0.012 0.748±0.007 0.814±0.017 0.746±0.004 0.836±0.002 0.074±0.001
-Logistic regression  synthetic + real  real test       1.000       0.904       0.950       0.960       0.972       0.998       0.008      
-MLP                  synthetic + real  real test       1.000±0.000 0.939±0.004 0.969±0.002 0.973±0.006 0.985±0.003 0.994±0.000 0.004±0.000
+trained on -> tested on            model  P@0.5        R@0.5        F1@0.5       R@0.35       F1@0.35      PR-AUC       Brier       
+synthetic -> synthetic test        MLP    0.728±0.004 0.744±0.019 0.736±0.010 0.820±0.006 0.745±0.005 0.833±0.005 0.073±0.000
+synthetic -> real test             MLP    0.128±0.010 0.053±0.004 0.075±0.006 0.102±0.003 0.102±0.005 0.102±0.004 0.115±0.001
+synthetic + real -> synthetic test MLP    0.736±0.006 0.762±0.012 0.748±0.007 0.814±0.017 0.746±0.004 0.836±0.002 0.074±0.001
+synthetic + real -> real test      MLP    1.000±0.000 0.939±0.004 0.969±0.002 0.973±0.006 0.985±0.003 0.994±0.000 0.004±0.000
 epochs chosen by early stopping (synthetic): [21, 18, 21, 14, 10]
 epochs chosen by early stopping (synthetic + real): [9, 11, 7, 11, 8]
 
